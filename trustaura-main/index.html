@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5, user-scalable=yes">
+  <meta name="theme-color" content="#3B82C4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ThalCare">
+  <meta name="description" content="ThalCare - Your thalassemia companion with local database">
+  <link rel="icon" type="image/png" href="logo.png">
+  <title>ThalCare - Thalassemia Management with Database</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="ios">
+
+<div class="watermark-layer">
+  <div class="watermark-icon">🩸</div>
+</div>
+
+<div class="app">
+<!-- Login Screen -->
+<div class="auth-screen" id="loginScreen">
+  <div class="auth-hero">
+    <div class="auth-logo"><img src="logo.png" alt="TrustAura" style="width:100%;height:100%;object-fit:contain"></div>
+    <div class="auth-title">TrustAura</div>
+    <div class="auth-sub">Complete thalassemia care with secure local tracking</div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-tab">
+      <button class="active" id="tabLogin" onclick="switchTab('login')">Sign In</button>
+      <button id="tabSignup" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <div id="formLogin">
+      <div id="loginMsg"></div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" placeholder="you@example.com" id="loginEmail" inputmode="email" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••" id="loginPass" inputmode="none" />
+      </div>
+      <button class="btn-primary" type="button" onclick="doLogin()">Sign In</button>
+      <div class="auth-switch" style="margin-top:24px">Don't have an account? <span onclick="switchTab('signup')">Sign Up</span></div>
+      <div class="auth-switch" style="margin-top:16px"><span style="color:var(--muted);font-weight:400">Forgot password?</span></div>
+    </div>
+
+    <div id="formSignup" style="display:none">
+      <div id="signupMsg"></div>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" placeholder="Arjun Sharma" id="signupName" inputmode="text" />
+      </div>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" placeholder="you@example.com" id="signupEmail" inputmode="email" />
+      </div>
+      <div class="field">
+        <label>Password (min. 6 characters)</label>
+        <input type="password" placeholder="Create password" id="signupPass" inputmode="none" />
+      </div>
+      <div class="field">
+        <label>Confirm Password</label>
+        <input type="password" placeholder="Re-enter password" id="signupPassConfirm" inputmode="none" />
+      </div>
+      <div class="field">
+        <label>Thalassemia Type</label>
+        <select id="thalType"><option value="">Select your type</option><option value="Beta Thalassemia Major">Beta Thalassemia Major</option><option value="Beta Thalassemia Minor">Beta Thalassemia Minor</option><option value="Alpha Thalassemia">Alpha Thalassemia</option></select>
+      </div>
+      <button class="btn-primary" type="button" onclick="doSignup()">Create Account</button>
+      <div class="auth-switch" style="margin-top:24px">Already have an account? <span onclick="switchTab('login')">Sign In</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="main-app" id="mainApp">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo"><img src="logo.png" alt="TrustAura" style="width:100%;height:100%;object-fit:contain"></div>
+      <div class="topbar-title">TrustAura</div>
+    </div>
+    <div class="topbar-right">
+      <button class="topbar-btn" type="button" onclick="showModal('emergencyModal')" title="Emergency">!</button>
+      <button class="topbar-btn" type="button" onclick="navTo('hemoglobin')" title="Health Data">⧉</button>
+      <button class="topbar-btn" type="button" onclick="doLogout()" title="Logout" style="background:#FEE2E2;color:#EF4444">🚪</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- HOME -->
+    <div class="screen active" id="scr-home">
+      <div class="greeting-card">
+        <div class="greeting-name">Good morning, <span id="greetingName">Arjun</span> 👋</div>
+        <div class="greeting-sub">Manage your thalassemia care with clarity and confidence</div>
+        <div class="greeting-stats">
+          <div class="g-stat"><span class="g-stat-val" id="hbValue">9.2</span><span class="g-stat-lab">Hb g/dL</span></div>
+          <div class="g-stat"><span class="g-stat-val" id="transfusionDaysVal">14</span><span class="g-stat-lab">Days to Transfusion</span></div>
+          <div class="g-stat"><span class="g-stat-val" id="medCount">2</span><span class="g-stat-lab">Meds today</span></div>
+        </div>
+      </div>
+
+      <button class="emergency-btn" type="button" onclick="showModal('emergencyModal')">🆘 Emergency Support</button>
+
+      <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.7px;display:flex;align-items:center;gap:8px"><span>⚡</span> Quick Actions</div>
+      <div class="quick-grid">
+        <div class="quick-btn" onclick="navTo('transfusion')">
+          <div class="quick-icon" style="background:#EBF4FF">🩸</div>
+          <div class="quick-label">Transfusion Tracker</div>
+        </div>
+        <div class="quick-btn" onclick="navTo('medicines')">
+          <div class="quick-icon" style="background:#FEF7E6">💊</div>
+          <div class="quick-label">Chelation Therapy</div>
+        </div>
+        <div class="quick-btn" onclick="navTo('donors')">
+          <div class="quick-icon" style="background:#EBF4FF">🩹</div>
+          <div class="quick-label">Blood Donors</div>
+        </div>
+        <div class="quick-btn" onclick="navTo('appointments')">
+          <div class="quick-icon" style="background:#FDEEF3">📅</div>
+          <div class="quick-label">Appointments</div>
+        </div>
+        <div class="quick-btn" onclick="navTo('reports')">
+          <div class="quick-icon" style="background:#EAF7EE">🧾</div>
+          <div class="quick-label">Reports</div>
+        </div>
+        <div class="quick-btn" onclick="navTo('hemoglobin')">
+          <div class="quick-icon" style="background:#EAF7EE">📈</div>
+          <div class="quick-label">Hemoglobin</div>
+        </div>
+        <div class="quick-btn" onclick="navTo('profile')">
+          <div class="quick-icon" style="background:#FFF0E6">👤</div>
+          <div class="quick-label">My Profile</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOOD DONORS / IRCS BLOOD BANKS -->
+    <div class="screen" id="scr-donors">
+      <div class="section-title">🩸 IRCS Blood Banks</div>
+      
+      <div class="card">
+        <div class="card-title"><span>🔍</span> Find Blood Bank by State</div>
+        <div class="field">
+          <label>Select State</label>
+          <select id="searchState" onchange="searchDonors()">
+            <option value="">All States</option>
+            <option value="Andhra Pradesh">Andhra Pradesh</option>
+            <option value="Bihar">Bihar</option>
+            <option value="Chhattisgarh">Chhattisgarh</option>
+            <option value="D&N Haveli">D&N Haveli</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Gujarat">Gujarat</option>
+            <option value="Haryana">Haryana</option>
+            <option value="Himachal Pradesh">Himachal Pradesh</option>
+            <option value="Jharkhand">Jharkhand</option>
+            <option value="Karnataka">Karnataka</option>
+            <option value="Madhya Pradesh">Madhya Pradesh</option>
+            <option value="Maharashtra">Maharashtra</option>
+            <option value="Odisha">Odisha</option>
+            <option value="Punjab">Punjab</option>
+            <option value="Tamil Nadu">Tamil Nadu</option>
+            <option value="Telangana">Telangana</option>
+            <option value="Uttar Pradesh">Uttar Pradesh</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>ℹ️</span> About IRCS Blood Banks</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6">
+          Data sourced from Indian Red Cross Society (IRCS). These are official blood banks registered with IRCS and can provide reliable blood transfusion services for thalassemia patients.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>∎</span> Blood Banks List</div>
+        <div id="donorsList"></div>
+      </div>
+    </div>
+
+    <!-- MEDICAL REPORTS -->
+    <div class="screen" id="scr-reports">
+      <div class="section-title">🧾 Medical Reports</div>
+
+      <div class="card">
+        <div class="card-title"><span>📤</span> Upload & Analyze Report</div>
+        <div id="reportMsgDiv"></div>
+        <div class="field">
+          <label>Report File</label>
+          <input type="file" id="reportFile" accept=".pdf,image/*" inputmode="none" />
+        </div>
+        <div class="field">
+          <label>Report Title</label>
+          <input type="text" id="reportTitle" placeholder="Example: CBC, Ferritin, ECG" inputmode="text" />
+        </div>
+        <div class="field">
+          <label>Report Date</label>
+          <input type="date" id="reportDate" />
+        </div>
+        <div class="field">
+          <label>Notes / Findings</label>
+          <textarea id="reportNotes" placeholder="e.g., low hemoglobin, elevated ferritin" rows="3" style="resize:vertical;border-radius:12px;"></textarea>
+        </div>
+        <button class="btn-primary" type="button" onclick="handleReportUpload()">Upload & Analyze</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔎</span> Latest Report Analysis</div>
+        <div id="reportAnalysis" style="min-height:180px;color:var(--text);"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📁</span> Uploaded Reports</div>
+        <div id="reportsList"></div>
+      </div>
+    </div>
+
+    <!-- MEDICINES -->
+    <div class="screen" id="scr-medicines">
+      <div class="section-title">💊 Medicine Reminders</div>
+
+      <div class="card">
+        <div class="card-title"><span>💊</span> Add Medicine</div>
+        <div id="medicineMsgDiv"></div>
+        <div class="field">
+          <label>Medicine Name</label>
+          <input type="text" id="medName" placeholder="e.g., Deferasirox" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Dose</label>
+          <input type="text" id="medDose" placeholder="e.g., 500mg" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Frequency</label>
+          <select id="medFreq">
+            <option>Daily</option>
+            <option>Twice daily</option>
+            <option>Weekly</option>
+            <option>As needed</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Time</label>
+          <input type="time" id="medTime"/>
+        </div>
+        <button class="btn-primary" onclick="addMedicine()">Save Medicine</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>✅</span> My Medicines</div>
+        <div id="medicinesList"></div>
+      </div>
+    </div>
+
+    <!-- TRANSFUSIONS -->
+    <div class="screen" id="scr-transfusion">
+      <div class="section-title">✦ Blood Transfusion Tracker</div>
+
+      <div class="card">
+        <div class="card-title"><span>🩸</span> Log Transfusion</div>
+        <div id="transfusionMsgDiv"></div>
+        <div class="field">
+          <label>Date of Transfusion</label>
+          <input type="date" id="txDate"/>
+        </div>
+        <div class="field">
+          <label>Units Transfused</label>
+          <input type="number" id="txUnits" placeholder="2" min="1" inputmode="numeric"/>
+        </div>
+        <div class="field">
+          <label>Hospital</label>
+          <input type="text" id="txHospital" placeholder="Hospital name" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Blood Type</label>
+          <select id="txBloodType">
+            <option>O+</option>
+            <option>O-</option>
+            <option>A+</option>
+            <option>A-</option>
+            <option>B+</option>
+            <option>B-</option>
+            <option>AB+</option>
+            <option>AB-</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="addTransfusion()">Log Transfusion</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📋</span> Transfusion History</div>
+        <div id="transfusionList"></div>
+      </div>
+    </div>
+
+    <!-- HEMOGLOBIN -->
+    <div class="screen" id="scr-hemoglobin">
+      <div class="section-title">↗ Hemoglobin Tracker</div>
+
+      <div class="card">
+        <div class="card-title"><span>📈</span> Log Reading</div>
+        <div id="hbMsgDiv"></div>
+        <div class="field">
+          <label>Hemoglobin Value (g/dL)</label>
+          <input type="number" id="hbInput" placeholder="9.5" step="0.1" inputmode="decimal"/>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="hbDate"/>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <input type="text" id="hbNotes" placeholder="After transfusion, fasting, etc." inputmode="text"/>
+        </div>
+        <button class="btn-primary" onclick="addHemoglobin()">Save Reading</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📊</span> Hemoglobin Progress Graph</div>
+        <div style="position:relative;width:100%;height:300px;padding:10px 0">
+          <canvas id="hbChart" style="max-width:100%;"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📊</span> Recent Readings</div>
+        <div id="hbList"></div>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div class="screen" id="scr-appointments">
+      <div class="section-title">🏥 Doctor Appointments</div>
+
+      <div class="card">
+        <div class="card-title"><span>📅</span> Book Appointment</div>
+        <div id="apptMsgDiv"></div>
+        <div class="field">
+          <label>Doctor Name</label>
+          <input type="text" id="apptDoctor" placeholder="Dr. Name" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Hospital</label>
+          <input type="text" id="apptHospital" placeholder="Hospital name" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Appointment Date & Time</label>
+          <input type="datetime-local" id="apptDateTime"/>
+        </div>
+        <div class="field">
+          <label>Purpose</label>
+          <select id="apptPurpose">
+            <option>Routine Checkup</option>
+            <option>Blood Transfusion</option>
+            <option>Lab Test</option>
+            <option>Iron Chelation Review</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="addAppointment()">Book Appointment</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📆</span> My Appointments</div>
+        <div id="appointmentsList"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="scr-profile">
+      <div class="section-title">👤 My Profile</div>
+
+      <div class="card">
+        <div class="card-title"><span>📸</span> Profile Photo</div>
+        <div class="field">
+          <label>Upload Photo</label>
+          <input type="file" id="pPhoto" accept="image/*" inputmode="none" onchange="handlePhotoUpload()" style="padding:0;border:none"/>
+        </div>
+        <div id="photoPreview" style="width:100%;height:150px;background:var(--primary-light);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:40px;margin-top:10px">📷</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>✏️</span> Update Profile</div>
+        <div id="profileMsgDiv"></div>
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="pName" placeholder="Your name" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="pEmail" placeholder="your@email.com" inputmode="email"/>
+        </div>
+        <div class="field">
+          <label>Age</label>
+          <input type="number" id="pAge" placeholder="24" inputmode="numeric"/>
+        </div>
+        <div class="field">
+          <label>Blood Group</label>
+          <select id="pBloodGroup">
+            <option>O+</option>
+            <option>O-</option>
+            <option>A+</option>
+            <option>A-</option>
+            <option>B+</option>
+            <option>B-</option>
+            <option>AB+</option>
+            <option>AB-</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Thalassemia Type</label>
+          <select id="pThalType">
+            <option>Beta Thalassemia Major</option>
+            <option>Beta Thalassemia Minor</option>
+            <option>Alpha Thalassemia</option>
+            <option>Thalassemia Intermedia</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Weight (kg)</label>
+          <input type="number" id="pWeight" placeholder="58" step="0.1" inputmode="decimal"/>
+        </div>
+        <div class="field">
+          <label>City</label>
+          <input type="text" id="pCity" placeholder="Hyderabad" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Doctor Name</label>
+          <input type="text" id="pDoctor" placeholder="Dr. Priya Reddy" inputmode="text"/>
+        </div>
+        <div class="field">
+          <label>Doctor Phone</label>
+          <input type="tel" id="pDoctorPhone" placeholder="+91 98765 43210" inputmode="tel"/>
+        </div>
+        <div class="field">
+          <label>Hospital</label>
+          <input type="text" id="pHospital" placeholder="NIMS, Hyderabad" inputmode="text"/>
+        </div>
+        <button class="btn-primary" onclick="saveProfile()">Save Profile</button>
+      </div>
+
+      <div class="card" style="padding:0;border:none;box-shadow:none;background:transparent">
+        <div id="identityCard"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📊</span> Hemoglobin Progress Graph</div>
+        <div style="position:relative;width:100%;height:300px;padding:10px 0">
+          <canvas id="profileHbChart" style="max-width:100%;"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📊</span> Hemoglobin Readings</div>
+        <div id="profileHbList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔒</span> Account & Security</div>
+        <button class="btn-danger" type="button" style="margin-top:0" onclick="doLogout()">🚪 Sign Out</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="navTo('home')">
+      <div class="nav-icon">🏠</div><div class="nav-label">Home</div>
+    </div>
+    <div class="nav-item" id="nav-donors" onclick="navTo('donors')">
+      <div class="nav-icon">🩸</div><div class="nav-label">Donors</div>
+    </div>
+    <div class="nav-item" id="nav-medicines" onclick="navTo('medicines')">
+      <div class="nav-icon">💊</div><div class="nav-label">Medicines</div>
+    </div>
+    <div class="nav-item" id="nav-transfusion" onclick="navTo('transfusion')">
+      <div class="nav-icon">📋</div><div class="nav-label">Transfusion</div>
+    </div>
+    <div class="nav-item" id="nav-reports" onclick="navTo('reports')">
+      <div class="nav-icon">🧾</div><div class="nav-label">Reports</div>
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="navTo('profile')">
+      <div class="nav-icon">👤</div><div class="nav-label">Profile</div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Bot -->
+<div class="ai-bot" onclick="toggleAIBot()">🤖</div>
+
+<div class="ai-chat-modal" id="aiChatModal">
+  <div class="ai-chat-header">
+    <h3>AI Assistant</h3>
+    <button class="ai-chat-close" onclick="closeAIBot()">×</button>
+  </div>
+  <div class="ai-chat-messages" id="aiChatMessages">
+    <div class="ai-message bot">Hello! I'm your AI assistant for thalassemia care. Ask me about your reports, health data, or general questions. Try: "Analyze my latest report" or "What are my Hb levels?"</div>
+  </div>
+  <div class="ai-chat-input">
+    <input type="text" id="aiChatInput" placeholder="Ask me anything..." onkeypress="handleChatKeyPress(event)">
+    <button onclick="sendChatMessage()">Send</button>
+  </div>
+</div>
+
+<!-- Emergency Modal -->
+<div class="modal-wrap" id="emergencyModal" onclick="if(event.target===this)closeModal('emergencyModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🆘 Emergency Help</div>
+    <button class="btn-danger" type="button" onclick="alert('Emergency services activated!')">☎ Contact Emergency Services</button>
+    <button class="btn-danger" type="button" onclick="alert('Alerting hospital...')">🏥 Notify Care Team</button>
+    <button class="btn-danger" type="button" style="background:#C0392B" onclick="alert('Calling 108...')">🚑 Call Ambulance (108)</button>
+    <button class="btn-outline" onclick="closeModal('emergencyModal')">Close</button>
+  </div>
+</div>
+
+</div>
+
+<!-- Script Files -->
+<script src="js/database.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/donors.js"></script>
+<script src="js/medicines.js"></script>
+<script src="js/transfusion.js"></script>
+<script src="js/hemoglobin.js"></script>
+<script src="js/appointments.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/profile.js"></script>
+
+</body>
+</html>
